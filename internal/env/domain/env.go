@@ -145,18 +145,18 @@ func (s Settings) Normalize() (Settings, error) {
 // claim the same port.
 func ValidateFolders(fs []Folder) error {
 	if len(fs) == 0 {
-		return errs.New(errs.CodeInvalidInput, "no folders to run", "add a [[folder]] in your settings (protolift config)")
+		return errs.New(errs.CodeInvalidInput, "no folders to run", "add a [[folder]] in the file `protolift config` shows")
 	}
 	for _, f := range fs {
 		if f.Run == "" && f.Compose == "" {
 			return errs.New(errs.CodeInvalidInput,
 				fmt.Sprintf("%s has no compose file and no run command", f.LocalPath),
-				"add a compose.yaml, or set run and ports for this folder with `protolift config`")
+				`add a compose.yaml, or tell protolift how to start it: protolift config run="<command>" ports=<port>`)
 		}
 		if f.Run != "" && len(f.Ports) == 0 {
 			return errs.New(errs.CodeInvalidInput,
 				fmt.Sprintf("%s has a run command but no ports", f.LocalPath),
-				"list the ports it listens on, e.g. ports = [3000], with `protolift config`")
+				"list the ports it listens on, for example: protolift config ports=3000")
 		}
 		for _, p := range f.Ports {
 			if err := ValidPort(p); err != nil {

@@ -65,11 +65,23 @@ func TestUpNothingBilledWithoutYes(t *testing.T) {
 	}
 }
 
-func TestUpNeedsInit(t *testing.T) {
-	w := newWorld(true)
+func TestUpSetsUpTheAccountOnlyAfterAYes(t *testing.T) {
+	w := newWorld(false)
 	w.cloud.ready = errs.New(errs.CodeNotSetUp, "not set up", "run init")
 	if err := w.svc.Up(context.Background(), UpRequest{Detached: true}); errCode(err) != errs.CodeNotSetUp {
-		t.Fatalf("want NOT_SET_UP, got %v", err)
+		t.Fatalf("a no must keep NOT_SET_UP, got %v", err)
+	}
+	if w.cloud.has("init") {
+		t.Fatal("the account was set up without a yes")
+	}
+
+	w = newWorld(true)
+	w.cloud.ready = errs.New(errs.CodeNotSetUp, "not set up", "run init")
+	if err := w.svc.Up(context.Background(), UpRequest{Detached: true}); err != nil {
+		t.Fatalf("a yes must set up and go on, got %v", err)
+	}
+	if !w.cloud.has("init") {
+		t.Fatal("up did not run the one-time setup")
 	}
 }
 

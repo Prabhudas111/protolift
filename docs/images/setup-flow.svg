@@ -1,4 +1,4 @@
-<svg xmlns="http://www.w3.org/2000/svg" width="1040" height="470" viewBox="0 0 1040 470" role="img" aria-label="protolift setup flow: 1 install, 2 protolift init, 3 protolift up starts a box in your own cloud account, 4 work on localhost with the same ports and live file sync, 5 the box stops itself">
+<svg xmlns="http://www.w3.org/2000/svg" width="1040" height="470" viewBox="0 0 1040 470" role="img" aria-label="protolift setup flow: 1 install, 2 log in to your own cloud, 3 protolift up sets up your account on the first run and starts a box, 4 work on localhost with the same ports and live file sync, 5 the box stops itself">
 <defs><marker id="ah" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0 0 L10 5 L0 10 z" fill="#6b6258"/></marker></defs>
 <rect width="1040" height="470" rx="18" fill="#fbf7f1"/>
 <text x="36" y="44" font-family="-apple-system,BlinkMacSystemFont,Segoe UI,Helvetica,Arial,sans-serif" font-size="13" font-weight="700" letter-spacing="2" fill="#b7791f">SETUP FLOW</text>
@@ -15,9 +15,9 @@
 <rect x="231" y="64" width="172" height="5" rx="2" fill="#0f8b7d"/>
 <circle cx="261" cy="100" r="15" fill="#0f8b7d"/>
 <text x="261" y="105" text-anchor="middle" font-family="-apple-system,BlinkMacSystemFont,Segoe UI,Helvetica,Arial,sans-serif" font-size="14" font-weight="700" fill="#ffffff">2</text>
-<text x="247" y="142" font-family="ui-monospace,SFMono-Regular,Menlo,Consolas,monospace" font-size="15" font-weight="700" fill="#1d1a16">protolift init</text>
-<text x="247" y="162" font-family="-apple-system,BlinkMacSystemFont,Segoe UI,Helvetica,Arial,sans-serif" font-size="12.5" fill="#6b6258">once per account</text>
-<text x="247" y="185" font-family="-apple-system,BlinkMacSystemFont,Segoe UI,Helvetica,Arial,sans-serif" font-size="13" fill="#1d1a16">pick AWS or</text>
+<text x="247" y="142" font-family="-apple-system,BlinkMacSystemFont,Segoe UI,Helvetica,Arial,sans-serif" font-size="15" font-weight="700" fill="#1d1a16">Log in</text>
+<text x="247" y="162" font-family="-apple-system,BlinkMacSystemFont,Segoe UI,Helvetica,Arial,sans-serif" font-size="12.5" fill="#6b6258">your own cloud login</text>
+<text x="247" y="185" font-family="-apple-system,BlinkMacSystemFont,Segoe UI,Helvetica,Arial,sans-serif" font-size="13" fill="#1d1a16">AWS or</text>
 <text x="247" y="202" font-family="-apple-system,BlinkMacSystemFont,Segoe UI,Helvetica,Arial,sans-serif" font-size="13" fill="#1d1a16">Google Cloud</text>
 <line x1="405" y1="139.0" x2="424" y2="139.0" stroke="#6b6258" stroke-width="1.8" marker-end="url(#ah)"/>
 <rect x="426" y="64" width="172" height="150" rx="14" fill="#ffffff" stroke="#e6dccd" stroke-width="1.5"/>
@@ -25,9 +25,9 @@
 <circle cx="456" cy="100" r="15" fill="#0f8b7d"/>
 <text x="456" y="105" text-anchor="middle" font-family="-apple-system,BlinkMacSystemFont,Segoe UI,Helvetica,Arial,sans-serif" font-size="14" font-weight="700" fill="#ffffff">3</text>
 <text x="442" y="142" font-family="ui-monospace,SFMono-Regular,Menlo,Consolas,monospace" font-size="15" font-weight="700" fill="#1d1a16">protolift up</text>
-<text x="442" y="162" font-family="-apple-system,BlinkMacSystemFont,Segoe UI,Helvetica,Arial,sans-serif" font-size="12.5" fill="#6b6258">in your project</text>
-<text x="442" y="185" font-family="-apple-system,BlinkMacSystemFont,Segoe UI,Helvetica,Arial,sans-serif" font-size="13" fill="#1d1a16">a box starts in</text>
-<text x="442" y="202" font-family="-apple-system,BlinkMacSystemFont,Segoe UI,Helvetica,Arial,sans-serif" font-size="13" fill="#1d1a16">YOUR account</text>
+<text x="442" y="162" font-family="-apple-system,BlinkMacSystemFont,Segoe UI,Helvetica,Arial,sans-serif" font-size="12.5" fill="#6b6258">first run sets up</text>
+<text x="442" y="185" font-family="-apple-system,BlinkMacSystemFont,Segoe UI,Helvetica,Arial,sans-serif" font-size="13" fill="#1d1a16">your account, then</text>
+<text x="442" y="202" font-family="-apple-system,BlinkMacSystemFont,Segoe UI,Helvetica,Arial,sans-serif" font-size="13" fill="#1d1a16">starts a box</text>
 <line x1="600" y1="139.0" x2="619" y2="139.0" stroke="#6b6258" stroke-width="1.8" marker-end="url(#ah)"/>
 <rect x="621" y="64" width="172" height="150" rx="14" fill="#ffffff" stroke="#e6dccd" stroke-width="1.5"/>
 <rect x="621" y="64" width="172" height="5" rx="2" fill="#2f6fd6"/>

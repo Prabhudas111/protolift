@@ -1,5 +1,16 @@
 # Changelog
 
+## Unreleased
+
+Easier setup.
+
+- **Three steps to start:** install, log in to your cloud, `protolift up`. The first `up` asks once and sets up
+  the cloud account itself, so `protolift init` is no longer a required step (it still works, for admins).
+- **Settings in one line:** `protolift config size=M idle_minutes=60`, or `protolift config run="npm run dev" ports=3000`
+  for a folder without a compose file. No file to find or edit. `protolift config` alone shows the settings.
+- **Short settings file:** only what you chose is written. Defaults are left out.
+- **`--name` envs start from the folder's settings** instead of an empty file, and `config --name x` changes only that env.
+
 ## v0.1.0 (2026-11-05)
 
 First release.

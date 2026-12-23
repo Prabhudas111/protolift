@@ -7,6 +7,7 @@ import (
 	"context"
 	"os"
 	"path/filepath"
+	"strings"
 	"testing"
 
 	"github.com/Prabhudas111/protolift/internal/env/domain"
@@ -60,7 +61,7 @@ func TestSettingsMultiFolderAndMistakes(t *testing.T) {
 	write(t, filepath.Join(app, "package.json"), "{}")
 	write(t, filepath.Join(api, "go.mod"), "module x")
 	s := &Store{Root: t.TempDir()}
-	path, err := s.WriteSettingsTemplate(app, "")
+	path, _, err := s.EditSettings(app, "", nil)
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -79,6 +80,80 @@ func TestSettingsMultiFolderAndMistakes(t *testing.T) {
 	write(t, path, "[[folder]]\npath = \"../missing\"\n")
 	if _, err := s.LoadProject(context.Background(), app, ""); errs.CodeOf(err) != errs.CodeInvalidInput {
 		t.Fatalf("missing folder must be INVALID_INPUT, got %v", err)
+	}
+}
+
+func TestConfigSetsValuesAndNamedEnvsStartFromTheFolder(t *testing.T) {
+	app := t.TempDir()
+	s := &Store{Root: t.TempDir()}
+	ctx := context.Background()
+
+	// A new file is short: only the folder.
+	_, text, err := s.EditSettings(app, "", nil)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if strings.Contains(text, "idle_minutes =") || !strings.Contains(text, "[[folder]]") {
+		t.Fatalf("new settings file should hold only the folder:\n%s", text)
+	}
+
+	// key=value sets settings and the first folder, no hand editing.
+	_, text, err = s.EditSettings(app, "", map[string]string{"size": "xl", "run": "make dev", "ports": "3000,8080", "idle_minutes": "45"})
+	if err != nil {
+		t.Fatal(err)
+	}
+	p, err := s.LoadProject(ctx, app, "")
+	if err != nil {
+		t.Fatal(err)
+	}
+	f := p.Folders[0]
+	if p.Settings.Size != "XL" || p.Settings.IdleMinutes != 45 || f.Run != "make dev" || len(f.Ports) != 2 || f.Ports[1] != 8080 {
+		t.Fatalf("project = %+v\n%s", p, text)
+	}
+	if strings.Contains(text, "cloud =") || strings.Contains(text, "arch =") || strings.Contains(text, "max_hours =") || strings.Contains(text, "budget_usd =") {
+		t.Fatalf("unset values must not be written:\n%s", text)
+	}
+
+	// A named env with no file of its own reads the folder's settings.
+	named, err := s.LoadProject(ctx, app, "agent1")
+	if err != nil {
+		t.Fatal(err)
+	}
+	if named.Settings.Size != "XL" || named.Folders[0].Run != "make dev" {
+		t.Fatalf("named env did not start from the folder's settings: %+v", named)
+	}
+	// Only looking shows the folder's file and makes no copy, so later
+	// folder changes still reach the named env.
+	folderPath, _, _ := s.EditSettings(app, "", nil)
+	if p, _, err := s.EditSettings(app, "agent1", nil); err != nil || p != folderPath {
+		t.Fatalf("looking at a named env should show %s, got %s (%v)", folderPath, p, err)
+	}
+	// Changing it copies the folder's file first, and leaves the folder alone.
+	if _, _, err := s.EditSettings(app, "agent1", map[string]string{"size": "M"}); err != nil {
+		t.Fatal(err)
+	}
+	named, _ = s.LoadProject(ctx, app, "agent1")
+	folder, _ := s.LoadProject(ctx, app, "")
+	if named.Settings.Size != "M" || named.Folders[0].Run != "make dev" || folder.Settings.Size != "XL" {
+		t.Fatalf("named = %+v, folder = %+v", named.Settings, folder.Settings)
+	}
+
+	// Bad values and unknown keys are refused, and nothing is written.
+	for _, bad := range []map[string]string{{"size": "HUGE"}, {"ports": "web"}, {"ports": "70000"}, {"idle": "5"}, {"max_hours": "999"}} {
+		if _, _, err := s.EditSettings(app, "", bad); errs.CodeOf(err) != errs.CodeInvalidInput {
+			t.Fatalf("%v must be INVALID_INPUT, got %v", bad, err)
+		}
+	}
+	if folder, _ := s.LoadProject(ctx, app, ""); folder.Settings.Size != "XL" {
+		t.Fatalf("a refused change was written: %+v", folder.Settings)
+	}
+
+	// Budgets go through the same file and keep the folders.
+	if err := s.UpdateSettings(app, "", func(st *domain.Settings) { st.Budget.DailyUSD = 5 }); err != nil {
+		t.Fatal(err)
+	}
+	if p, _ := s.LoadProject(ctx, app, ""); p.Settings.Budget.DailyUSD != 5 || p.Folders[0].Run != "make dev" {
+		t.Fatalf("budget change lost settings: %+v", p)
 	}
 }
 

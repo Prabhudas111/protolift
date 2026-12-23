@@ -32,11 +32,11 @@ protolift ui                                      # the same, on a local screen
 
 ## Settings
 
-`protolift config` shows the project's settings file (kept outside your repo):
+Set the stops and caps in one line. The file is kept outside your repo, and `protolift config` shows it:
 
-```toml
-idle_minutes = 30
-max_hours = 12
-daily_budget_usd = 5
-monthly_budget_usd = 60
+```sh
+protolift config idle_minutes=60 max_hours=8 daily_budget_usd=5 monthly_budget_usd=60
 ```
+
+Left out, `idle_minutes` is 30 and `max_hours` is 12. `protolift budget --daily 5 --monthly 60` sets the
+same caps.

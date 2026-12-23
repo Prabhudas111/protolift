@@ -6,6 +6,28 @@ Format: newest entries at top. Never delete entries — if superseded, add a new
 
 ---
 
+## [2026-12-23 11:30] Easier setup: up sets up, config key=value
+
+**Symptom:** Setup felt heavy. A new user had to know to run `protolift init` before `up`, and every setting meant finding a hashed TOML file under ~/.protolift and editing a 30-line template by hand. A `--name` env ignored the folder's settings (FEEDBACK.md, reported twice), so a change made in the folder's file did nothing.
+**Root cause:** (1) Up treated NOT_SET_UP from `Cloud.Ready` as a dead end, though the idempotent setup was one call away. (2) The Store port could only create the file (`WriteSettingsTemplate`), never set a value. (3) Settings were keyed by folder+name with no fallback to the folder's file.
+**Fix:** `Up` calls `ensureSetUp`: on NOT_SET_UP it asks once and runs `setUp`, the same code `Init` now uses, then checks `Ready` again. A no keeps NOT_SET_UP. The Store port's `WriteSettingsTemplate` became `EditSettings(dir, name, set)`: it creates the file if missing (a short template, or a copy of the folder's file for a named env), applies key=value changes, validates them (Normalize, ValidPort), writes atomically and returns path and text. `protolift config size=M run=... ports=3000` uses it. `UpdateSettings` (budget) shares the same load and save. A named env with no file of its own reads the folder's file, and only a change makes its own copy. The file is written short (omitempty, omitzero, no indent). Help, README, docs, the Agent Skill and the flow image now show three steps: install, log in, `up`.
+**Files touched:** `internal/env/application/{up.go,lifecycle.go,service_test.go,fakes_test.go}`, `internal/env/ports/ports.go`, `internal/env/manager.go`, `internal/env/adapters/filestore/{settings.go (new),store.go,ledger.go,store_test.go}`, `internal/env/domain/env.go` (fix texts), `cmd/protolift/main.go`, README.md, ARCHITECTURE.md, CHANGELOG.md, docs/cost.md, docs/troubleshooting.md, docs/images/setup-flow.svg, skills/protolift/SKILL.md
+**Wiring mapped (callers/consumers of touched symbols):**
+- `Cloud.Ready` → only application/up.go. webui's quiet UI confirms yes, the MCP `up` confirms only with `confirm_create`, the terminal asks (or `--yes`).
+- `WriteSettingsTemplate` → was used by lifecycle.go (Config), ledger.go (UpdateSettings) and two tests. All moved to `EditSettings` / `ensureSettings`.
+- `Manager.Config` → cmd/protolift/main.go only (mcpserver and webui do not call it).
+- `LoadProject` → wire.go, up.go, service.go, cost.go. All get the named-env fallback through `sourceOf`.
+**Blast radius:** 13 code files plus docs, medium. One port method renamed, one fake updated.
+**Tests run:** on a protolift box (golang:1.26): gofmt clean, go vet clean, `go test ./...` all ok (archtest included), 6 cross-builds. New tests: `TestUpSetsUpTheAccountOnlyAfterAYes`, `TestConfigSetsValuesAndNamedEnvsStartFromTheFolder`. Live with the branch binary (darwin/arm64): config look, set, named env inherit and change alone, bad values exit 2 with a fix, budget keeps the file short. Live `up --name e2e` on AWS ap-south-1 (nginx on 18080) with only the folder's file set to XL: "size: XL (from your settings)", edit visible on localhost after 0.35 s, then `down`. `protolift list` shows no test box left. The first-run question could not be tried live: the test account allows only one region, which is already set up, and uninstalling would break other boxes.
+**Regression risks (for next fix in this area):**
+- Zero numbers need `omitzero` (BurntSushi toml), `omitempty` alone writes `max_hours = 0`.
+- Looking at a named env (`config --name x`) must not copy the folder's file, or later folder changes stop reaching it.
+- A new setting needs one line in `settingKeys`, one case in `applySetting`, and the help text in main.go.
+- If `init` ever grows steps that cost money, the first-run question in `up` must say so.
+**Related:** FEEDBACK.md entries of 2026-12-13 and 2026-12-14 on `--name` settings.
+
+---
+
 ## [2026-11-05 21:45] README shows the flow and real screens
 
 **Symptom:** A reader could not see the setup order or what protolift looks like. The README had one text diagram and tables.

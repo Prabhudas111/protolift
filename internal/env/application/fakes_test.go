@@ -74,11 +74,15 @@ func (f *fakeCloud) Price(t string) domain.Price {
 func (f *fakeCloud) Supports(_ context.Context, t string) (bool, error) {
 	return !f.noARM || !strings.HasPrefix(t, "a."), nil
 }
-func (f *fakeCloud) HostName(b domain.Box) string             { return b.ID }
-func (f *fakeCloud) ProxyCommand(domain.Box, string) string   { return "proxy %h %p" }
-func (f *fakeCloud) Account(context.Context) (string, error)  { return "123456789012", nil }
-func (f *fakeCloud) Init(context.Context, func(string)) error { f.add("init"); return nil }
-func (f *fakeCloud) Ready(context.Context) error              { return f.ready }
+func (f *fakeCloud) HostName(b domain.Box) string            { return b.ID }
+func (f *fakeCloud) ProxyCommand(domain.Box, string) string  { return "proxy %h %p" }
+func (f *fakeCloud) Account(context.Context) (string, error) { return "123456789012", nil }
+func (f *fakeCloud) Init(context.Context, func(string)) error {
+	f.add("init")
+	f.ready = nil
+	return nil
+}
+func (f *fakeCloud) Ready(context.Context) error { return f.ready }
 func (f *fakeCloud) ListBoxes(context.Context, string) ([]domain.Box, error) {
 	if f.box == nil {
 		return nil, nil
@@ -199,8 +203,8 @@ func (f *fakeStore) LoadProject(context.Context, string, string) (domain.Project
 }
 func (f *fakeStore) Hints(domain.Project) (domain.StackHints, error)   { return f.hints, nil }
 func (f *fakeStore) EnvFiles(domain.Folder) (map[string][]byte, error) { return f.env, nil }
-func (f *fakeStore) WriteSettingsTemplate(string, string) (string, error) {
-	return "/tmp/settings.toml", nil
+func (f *fakeStore) EditSettings(string, string, map[string]string) (string, string, error) {
+	return "/tmp/settings.toml", "", nil
 }
 func (f *fakeStore) LoadEnv(string) (ports.EnvRecord, bool, error) {
 	if f.rec == nil {

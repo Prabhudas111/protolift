@@ -13,18 +13,24 @@ import (
 	"github.com/Prabhudas111/protolift/internal/shared/errs"
 )
 
-// Init sets up the AWS account and region once.
+// Init sets up the cloud account and region once.
 func (s *Service) Init(ctx context.Context) error {
+	if err := s.setUp(ctx); err != nil {
+		return err
+	}
+	s.d.UI.Step("done. Next: run `protolift up` in your project folder")
+	return nil
+}
+
+// setUp makes the one-time account pieces. It is safe to repeat, so both
+// `init` and a first `up` use it.
+func (s *Service) setUp(ctx context.Context) error {
 	acct, err := s.d.Cloud.Account(ctx)
 	if err != nil {
 		return err
 	}
 	s.d.UI.Step(fmt.Sprintf("setting up %s: %s in %s (safe to run again)", s.d.Cloud.Provider(), acct, s.d.Cloud.Region()))
-	if err := s.d.Cloud.Init(ctx, s.d.UI.Info); err != nil {
-		return err
-	}
-	s.d.UI.Step("done. Next: run `protolift up` in your project folder")
-	return nil
+	return s.d.Cloud.Init(ctx, s.d.UI.Info)
 }
 
 // Stop stops the box and keeps its disk. Sync pauses so nothing retries.
@@ -135,9 +141,10 @@ func (s *Service) Uninstall(ctx context.Context) error {
 	return nil
 }
 
-// Config creates the settings file (outside the project) and prints its path.
-func (s *Service) Config(_ context.Context, t Target) (string, error) {
-	return s.d.Store.WriteSettingsTemplate(t.Dir, t.Name)
+// Config creates the settings file (outside the project) if missing,
+// applies each key=value in set, and returns the file's path and text.
+func (s *Service) Config(_ context.Context, t Target, set map[string]string) (string, string, error) {
+	return s.d.Store.EditSettings(t.Dir, t.Name, set)
 }
 
 // Mirror re-attaches the ports of a running box until ctx ends, for callers

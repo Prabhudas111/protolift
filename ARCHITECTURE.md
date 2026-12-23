@@ -59,7 +59,7 @@ The import rules are enforced by `internal/archtest`. A change that breaks a lay
 ## 5. `up`, step by step
 
 1. Load the project and settings (outside the repo). Validate folders and ports.
-2. `Cloud.Ready`: has `init` been run here? If not: `NOT_SET_UP` with the fix.
+2. `Cloud.Ready`: has the account been set up here? If not, ask once and run the same setup as `init` (a no ends with `NOT_SET_UP` and the fix).
 3. Find the box by tag `protolift:env=<id>`. Wake it if stopped. If there is none:
    - pick a chip: registry checks, ARM only if every image has it.
    - pick a size: memory estimate.

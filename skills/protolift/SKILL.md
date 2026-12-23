@@ -21,12 +21,16 @@ same port on `localhost`. The user pays the cloud directly.
 - **Money.** Creating a box costs money. Call `protolift_up` without `confirm_create` first. It
   returns the size and price. Tell the user the price and get a clear yes before calling again
   with `confirm_create=true`. Never pass `--yes` to the CLI without that yes.
+- **First run.** On an account that is not set up yet, the yes for `confirm_create` also runs the
+  one-time account setup (free: an access role and a firewall group with no inbound rules). Say so with the price.
+- **Settings.** Change them with `protolift config key=value` (for example `size=M`, or `run="npm run dev" ports=3000`).
+  Never edit files under `~/.protolift` by hand.
 - **Deleting.** `protolift_down` / `protolift down` deletes the box and its disk. Ask first, every time.
 - **Prefer stop over down.** When the user is done for now, `stop` keeps their data and stops compute billing.
 - **Budgets.** If a call fails with `BUDGET`, do not work around it. Tell the user which cap was
   reached and offer to raise it with `protolift_set_budget` only if they ask.
 - **Errors.** Every error has a code and a `Fix:` line. Relay the fix in plain words. Codes:
-  `NOT_SET_UP` → run `protolift init` (once per account), `AUTH_EXPIRED` → the user logs in
+  `NOT_SET_UP` → run `protolift init` (once per account, or `up` with a yes does it), `AUTH_EXPIRED` → the user logs in
   (`aws sso login` / `gcloud auth login`), `PORT_BUSY` → a local app holds the port.
 - **Secrets.** `.env` files are copied to the box automatically and never printed. Never print them yourself.
 

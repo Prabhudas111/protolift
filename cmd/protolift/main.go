@@ -30,16 +30,21 @@ const usage = `protolift: run your dev stack in your own cloud account (AWS or G
 Usage:
   protolift <command> [flags]
 
+Start here:
+  cd my-app && protolift up     (the first run asks once to set up your cloud account)
+
 Commands:
-  init        set up your cloud account once (safe to run again)
   up          start the box, sync your files, run your stack, mirror its ports
+  init        set up your cloud account ahead of time (up does it for you)
   status      show the box, its cost, sync state and ports
   list        show every protolift box in this region
   stop        stop the box (your files and data stay on its disk)
   resize      change the box size: protolift resize S|M|L|XL
   down        delete the box and everything it made
   uninstall   remove protolift's one-time setup from this cloud account
-  config      show (and create) the settings file for this project
+  config      show this project's settings, or change them: protolift config size=M ports=3000
+              keys: cloud size arch idle_minutes max_hours daily_budget_usd monthly_budget_usd,
+              and for a folder without a compose file: run setup ports
   cost        estimated spend today and this month, per project and in total
   budget      set spending caps: protolift budget --daily 5 --monthly 60 [--all]
   mcp         let AI agents use protolift over MCP (stdio; --http for a local URL)
@@ -224,12 +229,24 @@ func dispatch(ctx context.Context, cmd string, o opts, stdout io.Writer) error {
 	case "uninstall":
 		return m.Uninstall(ctx)
 	case "config":
-		p, err := m.Config(ctx, t)
+		set := map[string]string{}
+		for _, a := range o.args {
+			k, v, ok := strings.Cut(a, "=")
+			if !ok {
+				return errs.New(errs.CodeInvalidInput, fmt.Sprintf("%q is not key=value", a), `for example: protolift config size=M run="make dev" ports=8080`)
+			}
+			set[k] = v
+		}
+		p, text, err := m.Config(ctx, t, set)
 		if err != nil {
 			return err
 		}
-		fmt.Fprintln(stdout, "settings for this project (outside your repo):")
-		fmt.Fprintln(stdout, "  "+p)
+		if len(set) > 0 {
+			fmt.Fprintln(stdout, "saved. It applies from the next `protolift up`.")
+		}
+		fmt.Fprintln(stdout, "settings for this project (kept outside your repo): "+p)
+		fmt.Fprintln(stdout)
+		fmt.Fprint(stdout, text)
 		return nil
 	case "cost":
 		r, err := m.Cost(ctx)

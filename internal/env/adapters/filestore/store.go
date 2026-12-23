@@ -15,8 +15,6 @@ import (
 	"sort"
 	"strings"
 
-	"github.com/BurntSushi/toml"
-
 	"github.com/Prabhudas111/protolift/internal/env/domain"
 	"github.com/Prabhudas111/protolift/internal/env/ports"
 	"github.com/Prabhudas111/protolift/internal/shared/errs"
@@ -54,25 +52,6 @@ func (s *Store) Dir(parts ...string) (string, error) {
 	return p, nil
 }
 
-// settingsFile is the TOML shape of a project's settings.
-type settingsFile struct {
-	Cloud       string        `toml:"cloud"`
-	Size        string        `toml:"size"`
-	Arch        string        `toml:"arch"`
-	IdleMinutes int           `toml:"idle_minutes"`
-	MaxHours    int           `toml:"max_hours"`
-	DailyUSD    float64       `toml:"daily_budget_usd"`
-	MonthlyUSD  float64       `toml:"monthly_budget_usd"`
-	Folders     []folderEntry `toml:"folder"`
-}
-
-type folderEntry struct {
-	Path  string `toml:"path"`
-	Setup string `toml:"setup"`
-	Run   string `toml:"run"`
-	Ports []int  `toml:"ports"`
-}
-
 func (s *Store) identity(dir, name string) (abs, id, pname, settings string, err error) {
 	abs, err = filepath.Abs(dir)
 	if err != nil {
@@ -95,13 +74,12 @@ func (s *Store) LoadProject(_ context.Context, dir, name string) (domain.Project
 	if err != nil {
 		return domain.Project{}, err
 	}
-	var sf settingsFile
-	if _, err := toml.DecodeFile(settingsPath, &sf); err != nil && !errors.Is(err, os.ErrNotExist) {
-		return domain.Project{}, errs.Wrap(errs.CodeInvalidInput, err, "your settings file has a mistake",
-			"fix "+settingsPath+" (run `protolift config` to see its path)")
+	settingsPath = sourceOf(abs, name, settingsPath)
+	sf, err := readSettings(settingsPath)
+	if err != nil {
+		return domain.Project{}, err
 	}
-	settings, err := domain.Settings{Cloud: strings.ToLower(sf.Cloud), Size: sf.Size, Arch: domain.Arch(strings.ToLower(sf.Arch)), IdleMinutes: sf.IdleMinutes, MaxHours: sf.MaxHours,
-		Budget: domain.Budget{DailyUSD: sf.DailyUSD, MonthlyUSD: sf.MonthlyUSD}}.Normalize()
+	settings, err := sf.settings().Normalize()
 	if err != nil {
 		return domain.Project{}, err
 	}
@@ -177,21 +155,6 @@ func (s *Store) EnvFiles(f domain.Folder) (map[string][]byte, error) {
 	return out, nil
 }
 
-// WriteSettingsTemplate creates the settings file if it is missing.
-func (s *Store) WriteSettingsTemplate(dir, name string) (string, error) {
-	abs, _, _, path, err := s.identity(dir, name)
-	if err != nil {
-		return "", err
-	}
-	if _, err := os.Stat(path); err == nil {
-		return path, nil
-	}
-	if err := os.WriteFile(path, []byte(template(abs)), 0o600); err != nil {
-		return "", errs.Wrap(errs.CodeInternal, err, "cannot write "+path, "")
-	}
-	return path, nil
-}
-
 func envPath(s *Store, id string) (string, error) {
 	d, err := s.Dir("envs")
 	if err != nil {
@@ -261,39 +224,4 @@ func (s *Store) RemoveEnv(id string) error {
 		return errs.Wrap(errs.CodeInternal, err, "cannot remove local files", "delete them by hand in "+s.Root)
 	}
 	return nil
-}
-
-func template(dir string) string {
-	return fmt.Sprintf(`# protolift settings for %s
-# This file lives outside your project, so your repo stays unchanged.
-
-# Cloud: "aws" or "gcp". Empty = aws (or --cloud).
-cloud = ""
-# Box size: S (2 CPU, 8 GB), M (4, 16), L (8, 32), XL (16, 32). Empty = protolift suggests one.
-size = ""
-# Chip: "arm", "intel" or "" to detect from your images.
-arch = ""
-# The box stops itself after this many idle minutes, and always after max_hours.
-idle_minutes = %d
-max_hours = %d
-# Spending caps for this project, in US dollars (0 = no cap). protolift
-# refuses to start over budget, and the box stops itself when the budget runs out.
-daily_budget_usd = 0
-monthly_budget_usd = 0
-
-# One [[folder]] per folder to sync. A folder with a compose file needs only "path".
-# A folder started by a command needs "run" and the "ports" it listens on.
-[[folder]]
-path = "."
-# setup = "npm ci"          # runs on the box when the lockfile changes
-# run = "npm run dev"        # leave out to use the compose file
-# ports = [3000]
-
-# A second folder, for example a backend next to this one:
-# [[folder]]
-# path = "../backend"
-# setup = "go mod download"
-# run = "make dev"
-# ports = [8080]
-`, dir, domain.DefaultIdleMinutes, domain.DefaultMaxHours)
 }

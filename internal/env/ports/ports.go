@@ -134,10 +134,12 @@ type Store interface {
 	Hints(p domain.Project) (domain.StackHints, error)
 	// EnvFiles returns the .env files at the top of each folder.
 	EnvFiles(f domain.Folder) (map[string][]byte, error)
-	// WriteSettingsTemplate creates the settings file of the project in dir
-	// if missing and returns its path. It works even when the existing
-	// settings have a mistake, so the user can always open the file.
-	WriteSettingsTemplate(dir, name string) (string, error)
+	// EditSettings creates the settings file of the project in dir if
+	// missing (a named env starts as a copy of its folder's file), applies
+	// each key=value in set after checking it, and returns the file's path
+	// and text. With an empty set it works even when the file has a
+	// mistake, so the user can always find it.
+	EditSettings(dir, name string, set map[string]string) (path, text string, err error)
 	LoadEnv(id string) (EnvRecord, bool, error)
 	SaveEnv(r EnvRecord) error
 	RemoveEnv(id string) error

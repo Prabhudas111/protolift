@@ -6,7 +6,7 @@ Exit codes: `2` bad input · `3` not set up · `4` AWS login or permission · `5
 
 | You see | Why | Do this |
 |---|---|---|
-| `this AWS account is not set up for protolift yet` | `init` was not run in this region | `protolift init` (add `--region` if needed) |
+| `this AWS account is not set up for protolift yet` | The one-time setup was declined or not run in this region | Run `protolift up` and answer yes, or `protolift init` (add `--region` if needed) |
 | `your AWS login has expired` | SSO or keys expired | `aws sso login`, then try again |
 | `a rule set by your AWS organization blocks it` | An Organizations policy (SCP) allows only some box types or regions | Ask your admin which are allowed, then pick a matching `--size` or `--region` |
 | `your AWS user is not allowed to` | Missing permission | Attach [docs/iam/daily-user.json](iam/daily-user.json) (and [init-admin.json](iam/init-admin.json) for `init`) |

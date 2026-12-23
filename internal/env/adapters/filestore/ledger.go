@@ -120,32 +120,3 @@ func (s *Store) ListEnvs() ([]ports.EnvRecord, error) {
 	sort.Slice(out, func(i, j int) bool { return out[i].Name < out[j].Name })
 	return out, nil
 }
-
-// UpdateSettings changes a project's settings and keeps its folders.
-func (s *Store) UpdateSettings(dir, name string, change func(*domain.Settings)) error {
-	path, err := s.WriteSettingsTemplate(dir, name)
-	if err != nil {
-		return err
-	}
-	var sf settingsFile
-	if _, err := toml.DecodeFile(path, &sf); err != nil {
-		return errs.Wrap(errs.CodeInvalidInput, err, "your settings file has a mistake", "fix "+path)
-	}
-	st := domain.Settings{Cloud: sf.Cloud, Size: sf.Size, Arch: domain.Arch(sf.Arch), IdleMinutes: sf.IdleMinutes, MaxHours: sf.MaxHours,
-		Budget: domain.Budget{DailyUSD: sf.DailyUSD, MonthlyUSD: sf.MonthlyUSD}}
-	change(&st)
-	if _, err := st.Normalize(); err != nil {
-		return err
-	}
-	sf.Cloud, sf.Size, sf.Arch, sf.IdleMinutes, sf.MaxHours = st.Cloud, st.Size, string(st.Arch), st.IdleMinutes, st.MaxHours
-	sf.DailyUSD, sf.MonthlyUSD = st.Budget.DailyUSD, st.Budget.MonthlyUSD
-	if len(sf.Folders) == 0 {
-		sf.Folders = []folderEntry{{Path: "."}}
-	}
-	var buf bytes.Buffer
-	buf.WriteString("# protolift settings for " + dir + "\n# Kept outside your project. `protolift config` shows this path.\n")
-	if err := toml.NewEncoder(&buf).Encode(sf); err != nil {
-		return errs.Wrap(errs.CodeInternal, err, "cannot encode the settings", "")
-	}
-	return writeAtomic(path, buf.Bytes())
-}

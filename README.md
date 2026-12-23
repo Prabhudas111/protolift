@@ -6,7 +6,7 @@ Your laptop is too slow or too full for Docker and your services? protolift star
 **your** AWS or Google Cloud account, keeps your files in sync both ways, runs your stack there, and mirrors every
 port back to the same port on your laptop. Your editor, browser and tools do not change.
 
-<p align="center"><img src="docs/images/setup-flow.svg" width="880" alt="Setup flow: install, protolift init, protolift up starts a box in your own cloud account, you work on localhost with the same ports and live file sync, and the box stops itself after 30 idle minutes, at its budget or after 12 hours"></p>
+<p align="center"><img src="docs/images/setup-flow.svg" width="880" alt="Setup flow: install, log in to your own cloud, protolift up sets up your account on the first run and starts a box, you work on localhost with the same ports and live file sync, and the box stops itself after 30 idle minutes, at its budget or after 12 hours"></p>
 
 - **Your account, your bill.** protolift runs no server. It uses your own cloud login and you pay the cloud directly.
 - **Any cloud, plug-in style.** AWS and Google Cloud today (`--cloud aws|gcp`). Each cloud is one adapter.
@@ -22,9 +22,9 @@ port back to the same port on your laptop. Your editor, browser and tools do not
   single-use SSH key per connection.
 - **Any OS.** macOS, Linux and Windows. One program, no Docker on the laptop.
 
-## Install
+## Get started in 3 steps
 
-macOS / Linux:
+**1. Install** (macOS / Linux):
 
 ```sh
 curl -fsSL https://raw.githubusercontent.com/Prabhudas111/protolift/main/install.sh | sh
@@ -38,41 +38,40 @@ irm https://raw.githubusercontent.com/Prabhudas111/protolift/main/install.ps1 | 
 
 Or with Go: `go install github.com/Prabhudas111/protolift/cmd/protolift@latest`
 
-You also need, once:
+**2. Log in to your own cloud**, once:
 
-- the OpenSSH client (built into macOS, Linux and Windows 10+),
-- **AWS:** a login (`aws configure sso`) and the
+- **AWS:** `aws configure sso`, plus the
   [Session Manager plugin](https://docs.aws.amazon.com/systems-manager/latest/userguide/session-manager-working-with-install-plugin.html)
-  (`brew install --cask session-manager-plugin` on macOS),
-- **Google Cloud:** the [gcloud CLI](https://cloud.google.com/sdk/docs/install) and a login (`gcloud auth login`).
+  (`brew install --cask session-manager-plugin` on macOS).
+- **Google Cloud:** `gcloud auth login` ([gcloud CLI](https://cloud.google.com/sdk/docs/install)).
 
-## Use
+**3. Run it** in your project:
 
 ```sh
-protolift init                  # once per account and region (safe to run again)
 cd my-app
-protolift up                    # create or wake the box, sync, start, mirror ports
-
-protolift init --cloud gcp --project my-project --region us-central1   # the same on Google Cloud
-protolift up --cloud gcp
+protolift up                    # AWS
+protolift up --cloud gcp        # or Google Cloud
 ```
 
-`up` prints your links (`http://localhost:3000` and so on) and keeps the ports mirrored until you press
-Ctrl-C. The box keeps running after that and stops itself when idle.
+That is all. The first `up` asks once to set up your cloud account (free: an access role and a firewall
+group with no inbound rules), suggests a box size with its price, and asks before creating anything.
+It then prints your links (`http://localhost:3000` and so on) and keeps the ports mirrored until you press
+Ctrl-C. The box keeps running after that and stops itself when idle. If protolift needs anything else
+(OpenSSH, a login, the plugin), it says exactly what to run.
 
 <p align="center"><img src="docs/images/protolift-up.svg" width="880" alt="A real run: protolift up prints http://localhost:18080, protolift status shows the box, sync and ports, protolift cost shows spend against the daily and monthly caps"></p>
 
 | Command | What it does |
 |---|---|
-| `protolift init` | Sets up your AWS account once: an access role and a firewall group with no inbound rules. |
-| `protolift up` | Starts or wakes the box, syncs files, runs your stack, mirrors its ports. |
+| `protolift up` | Starts or wakes the box, syncs files, runs your stack, mirrors its ports. The first run sets up your account. |
+| `protolift init` | Sets up your cloud account ahead of time, for example by an admin. `up` does it for you otherwise. |
 | `protolift status` | Box, size, cost so far, sync state, ports, and a size tip from real memory use. |
 | `protolift list` | Every protolift box in this region. |
 | `protolift stop` | Stops the box. Files and data stay on its disk. |
 | `protolift resize S\|M\|L\|XL` | Changes the box size, keeping the disk. |
-| `protolift down` | Deletes the box, its disk and its alarm. Nothing is left in AWS. |
-| `protolift uninstall` | Removes the one-time setup from `init`. |
-| `protolift config` | Shows (and creates) this project's settings file, kept **outside** your repo. |
+| `protolift down` | Deletes the box, its disk and its alarm. Nothing is left in your cloud. |
+| `protolift uninstall` | Removes the one-time account setup. |
+| `protolift config [key=value ...]` | Shows this project's settings, or changes them. Kept **outside** your repo. |
 | `protolift cost` | Spend today and this month, per project and in total. |
 | `protolift budget --daily 5 --monthly 60 [--all]` | Sets spending caps for this project, or all projects. |
 | `protolift ui` | Opens the local control screen: boxes, spend, budgets, start/stop. This computer only. |
@@ -101,9 +100,30 @@ protolift suggests a size from your stack and asks, with the price, before creat
 ARM is chosen when every image in your stack supports it and the region offers it, because it costs less.
 Otherwise Intel is used. See [docs/cost.md](docs/cost.md) for budgets and stops.
 
+### Settings, without editing a file
+
+Most projects need no settings at all. When you want one, set it in one line:
+
+```sh
+protolift config                          # show this project's settings
+protolift config size=M idle_minutes=60   # change some
+protolift config size=                    # back to the default (here: protolift suggests a size)
+```
+
+Keys: `cloud`, `size`, `arch`, `idle_minutes`, `max_hours`, `daily_budget_usd`, `monthly_budget_usd`, and
+for a folder without a compose file `run`, `setup` and `ports`. A second env of the same folder
+(`--name agent1`) starts from the folder's settings, and `protolift config --name agent1 ...` changes only it.
+
 ### Stacks without a compose file
 
-Run `protolift config` and describe each folder. Folders can live side by side, for example an API and a web app:
+Tell protolift how to start the folder and which port it listens on:
+
+```sh
+protolift config run="npm run dev" ports=3000 setup="npm ci"
+```
+
+Folders can also live side by side, for example an API next to a web app. Add a `[[folder]]` block for each
+in the file `protolift config` shows:
 
 ```toml
 [[folder]]

@@ -23,6 +23,24 @@ type UpRequest struct {
 	Detached bool        // set everything up, do not mirror ports
 }
 
+// ensureSetUp runs the one-time account setup on a first `up`, after one
+// question, so a new user never has to know about `protolift init`.
+func (s *Service) ensureSetUp(ctx context.Context) error {
+	err := s.d.Cloud.Ready(ctx)
+	if errs.CodeOf(err) != errs.CodeNotSetUp {
+		return err
+	}
+	q := fmt.Sprintf("%s %s is not set up for protolift yet. Set it up now? It is free and done once: an access role and a firewall group with no inbound rules.",
+		s.d.Cloud.Provider(), s.d.Cloud.Region())
+	if !s.d.UI.Confirm(q) {
+		return err
+	}
+	if err := s.setUp(ctx); err != nil {
+		return err
+	}
+	return s.d.Cloud.Ready(ctx)
+}
+
 // Up creates or wakes the box, syncs, starts the stack and mirrors ports.
 // It returns when ctx ends (Ctrl-C) or, with Detached, once ready.
 func (s *Service) Up(ctx context.Context, r UpRequest) error {
@@ -33,7 +51,7 @@ func (s *Service) Up(ctx context.Context, r UpRequest) error {
 	if err := domain.ValidateFolders(p.Folders); err != nil {
 		return err
 	}
-	if err := s.d.Cloud.Ready(ctx); err != nil {
+	if err := s.ensureSetUp(ctx); err != nil {
 		return err
 	}
 	rec, _, err := s.d.Store.LoadEnv(p.ID)

@@ -88,8 +88,11 @@ func (m *Manager) Down(ctx context.Context, t Target) error { return m.svc.Down(
 // Uninstall removes the one-time account pieces.
 func (m *Manager) Uninstall(ctx context.Context) error { return m.svc.Uninstall(ctx) }
 
-// Config returns the settings file path, creating it if missing.
-func (m *Manager) Config(ctx context.Context, t Target) (string, error) { return m.svc.Config(ctx, t) }
+// Config sets each key=value in set (none to only look) and returns the
+// settings file's path and text, creating the file if missing.
+func (m *Manager) Config(ctx context.Context, t Target, set map[string]string) (string, string, error) {
+	return m.svc.Config(ctx, t, set)
+}
 
 // SSH opens a terminal on the box.
 func (m *Manager) SSH(ctx context.Context, t Target) error { return m.svc.SSH(ctx, t) }
